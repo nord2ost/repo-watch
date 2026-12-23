@@ -32,3 +32,24 @@ export const queryPersister: Persister = {
         }
     },
 };
+
+export const getParsedStorageItem = <T>(
+    key: string,
+    fallback: T,
+    validator?: (data: unknown) => data is T
+): T => {
+    try {
+        const raw = storage.getString(key);
+        if (!raw) return fallback;
+
+        const parsed: unknown = JSON.parse(raw);
+        if (validator && !validator(parsed)) {
+            return fallback;
+        }
+
+        return parsed as T;
+    } catch {
+        return fallback;
+    }
+};
+
