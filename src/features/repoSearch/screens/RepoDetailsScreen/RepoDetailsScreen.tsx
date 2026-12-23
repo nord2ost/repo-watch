@@ -4,22 +4,21 @@ import FastImage from 'react-native-fast-image';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from 'src/navigation/types';
 import { useAppStore } from 'src/shared/store/useAppStore';
-import { LightTheme, DarkTheme } from 'src/shared/theme/colors';
 import {
     formatCompactNumber,
     formatUpdatedDate,
     getOptimizedAvatarUrl,
 } from 'src/shared/utils/formatters';
 import { createRepoDetailsStyles } from './RepoDetailsScreen.styles';
+import { useAppTheme } from 'src/shared/theme/useAppTheme';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'RepoDetails'>;
 
 export const RepoDetailsScreen: React.FC<Props> = ({ route }) => {
     const { repo } = route.params;
-    const isDarkMode = useAppStore((s) => s.isDarkMode);
+    const { theme } = useAppTheme();
     const showRepoTopics = useAppStore((s) => s.featureFlags.showRepoTopics);
 
-    const theme = isDarkMode ? DarkTheme : LightTheme;
     const styles = useMemo(() => createRepoDetailsStyles(theme), [theme]);
 
     const handleOpenGitHub = () => {
