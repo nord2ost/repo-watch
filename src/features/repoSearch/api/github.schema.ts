@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 const RepoOwnerSchema = z.object({
     login: z.string(),
-    avatar_url: z.string(),
-    html_url: z.string(),
+    avatar_url: z.url(),
+    html_url: z.url(),
 });
 
 const RepoLicenseSchema = z
@@ -17,7 +17,7 @@ export const RepositorySchema = z.object({
     name: z.string(),
     full_name: z.string(),
     description: z.string().nullable(),
-    html_url: z.string(),
+    html_url: z.url(),
     stargazers_count: z.number(),
     forks_count: z.number(),
     open_issues_count: z.number(),
