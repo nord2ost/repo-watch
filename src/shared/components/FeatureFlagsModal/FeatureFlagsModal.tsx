@@ -3,6 +3,7 @@ import { View, Text, Modal, Switch, TouchableOpacity, Pressable } from 'react-na
 import { useAppStore, FeatureFlags } from 'src/shared/store/useAppStore';
 import { useAppTheme } from 'src/shared/theme/useAppTheme';
 import { createFeatureFlagsModalStyles } from './FeatureFlagsModal.styles';
+import { Strings } from 'src/shared/constants/strings';
 
 interface FeatureFlagsModalProps {
     visible: boolean;
@@ -24,9 +25,9 @@ export const FeatureFlagsModal = memo<FeatureFlagsModalProps>(({ visible, onClos
                 <Pressable style={styles.backdrop} onPress={onClose} />
                 <View style={styles.content}>
                     <View style={styles.header}>
-                        <Text style={styles.title}>Feature Flags (Local Overrides)</Text>
+                        <Text style={styles.title}>{Strings.featureFlags.modalTitle}</Text>
                         <TouchableOpacity onPress={onClose}>
-                            <Text style={styles.closeText}>Done</Text>
+                            <Text style={styles.closeText}>{Strings.featureFlags.doneButton}</Text>
                         </TouchableOpacity>
                     </View>
 
@@ -38,7 +39,7 @@ export const FeatureFlagsModal = memo<FeatureFlagsModalProps>(({ visible, onClos
                                 index === flagKeys.length - 1 && styles.flagRowLast,
                             ]}
                         >
-                            <Text style={styles.flagLabel}>{flagKey}</Text>
+                            <Text style={styles.flagLabel}>{Strings.featureFlags.labels[flagKey]}</Text>
                             <Switch
                                 value={featureFlags[flagKey]}
                                 onValueChange={() => toggleFeatureFlag(flagKey)}

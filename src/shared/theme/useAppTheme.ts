@@ -1,11 +1,12 @@
 import { useColorScheme } from 'react-native';
 import { useAppStore, ThemeMode } from 'src/shared/store/useAppStore';
 import { lightColors, darkColors, AppTheme } from './colors';
+import { Strings } from '../constants/strings';
 
 const THEME_LABELS: Record<ThemeMode, string> = {
-    system: '🌓 Auto',
-    light: '☀️ Light',
-    dark: '🌙 Dark',
+    system: Strings.theme.auto,
+    light: Strings.theme.light,
+    dark: Strings.theme.dark,
 };
 
 export const useAppTheme = (): {

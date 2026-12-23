@@ -3,6 +3,8 @@ import {
     SearchRepositoriesResponseSchema,
     SearchRepositoriesResponse,
 } from './github.schema';
+import { Strings } from 'src/shared/constants/strings';
+import { GithubEndpoints } from './endpoints';
 
 const PER_PAGE = 30;
 
@@ -26,10 +28,7 @@ const fetchRepositories = async ({
         return { total_count: 0, incomplete_results: false, items: [] };
     }
 
-    const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(
-        trimmedQuery
-    )}&per_page=${PER_PAGE}&page=${pageParam}`;
-
+    const url = GithubEndpoints.searchRepositories(trimmedQuery, PER_PAGE, pageParam);
 
     const response = await fetch(url, {
         headers: {
@@ -40,18 +39,18 @@ const fetchRepositories = async ({
     if (!response.ok) {
         if (response.status === 403 || response.status === 429) {
             throw new GithubApiError(
-                'GitHub API rate limit exceeded. Please wait a minute and try again.',
+                Strings.apiErrors.rateLimit,
                 response.status
             );
         }
         throw new GithubApiError(
-            `Failed to fetch repositories (Status: ${response.status})`,
+            Strings.apiErrors.fetchFailed(response.status),
             response.status
         );
     }
 
     const rawData = await response.json();
-    // Валідуємо дані в рантаймі через Zod
+
     return SearchRepositoriesResponseSchema.parse(rawData);
 };
 

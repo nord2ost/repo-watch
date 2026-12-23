@@ -16,6 +16,7 @@ import { ErrorState } from 'src/shared/components/ErrorState';
 import { EmptyState } from 'src/shared/components/EmptyState';
 import { FeatureFlagsModal } from 'src/shared/components/FeatureFlagsModal';
 import { createSearchScreenStyles } from './SearchScreen.styles';
+import { Strings } from 'src/shared/constants/strings';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Search'>;
 
@@ -97,7 +98,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
         if (isError) {
             return (
                 <ErrorState
-                    message={error instanceof Error ? error.message : 'Unable to load repositories'}
+                    message={error instanceof Error ? error.message : Strings.search.errorFallback}
                     onRetry={() => refetch()}
                 />
             );
@@ -107,11 +108,11 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
             const hasQuery = debouncedQuery.trim().length > 0;
             return (
                 <EmptyState
-                    title={hasQuery ? 'No repositories found' : 'Start typing to search'}
+                    title={hasQuery ? Strings.search.noResultsTitle : Strings.search.emptyTitle}
                     subtitle={
                         hasQuery
-                            ? `We couldn't find anything matching "${debouncedQuery}"`
-                            : 'Try searching for "react-native", "zustand", or "flash-list"'
+                            ? Strings.search.noResultsSubtitle(debouncedQuery)
+                            : Strings.search.emptySubtitle
                     }
                 />
             );
