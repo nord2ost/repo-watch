@@ -18,7 +18,7 @@ interface RepoCardProps {
 }
 
 export const RepoCard = memo<RepoCardProps>(({ repo, theme, isCompact, onPress }) => {
-    // Стилі перераховуються ТІЛЬКИ при зміні Dark/Light теми
+
     const styles = useMemo(() => createRepoCardStyles(theme), [theme]);
 
     const handlePress = () => onPress(repo);
