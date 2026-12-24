@@ -58,5 +58,6 @@ export const Strings = {
     apiErrors: {
         rateLimit: 'GitHub API rate limit exceeded. Please wait a minute and try again.',
         fetchFailed: (status: number) => `Failed to fetch repositories (Status: ${status})`,
+        timeout: "Request timed out. Please check your connection."
     },
 } as const;

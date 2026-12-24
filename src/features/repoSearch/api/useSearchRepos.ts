@@ -16,6 +16,8 @@ class GithubApiError extends Error {
     }
 }
 
+const REQUEST_TIMEOUT_MS = 8000;
+
 const fetchRepositories = async ({
     query,
     pageParam = 1,
@@ -29,30 +31,39 @@ const fetchRepositories = async ({
     }
 
     const url = GithubEndpoints.searchRepositories(trimmedQuery, PER_PAGE, pageParam);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
-    const response = await fetch(url, {
-        headers: {
-            Accept: 'application/vnd.github.v3+json',
-        },
-    });
+    try {
+        const response = await fetch(url, {
+            headers: {
+                Accept: 'application/vnd.github.v3+json',
+            },
+            signal: controller.signal,
+        });
 
-    if (!response.ok) {
-        if (response.status === 403 || response.status === 429) {
+        if (!response.ok) {
+            if (response.status === 403 || response.status === 429) {
+                throw new GithubApiError(Strings.apiErrors.rateLimit, response.status);
+            }
             throw new GithubApiError(
-                Strings.apiErrors.rateLimit,
+                Strings.apiErrors.fetchFailed(response.status),
                 response.status
             );
         }
-        throw new GithubApiError(
-            Strings.apiErrors.fetchFailed(response.status),
-            response.status
-        );
+
+        const rawData = await response.json();
+        return SearchRepositoriesResponseSchema.parse(rawData);
+    } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+            throw new GithubApiError(Strings.apiErrors.timeout, 408);
+        }
+        throw error;
+    } finally {
+        clearTimeout(timeoutId);
     }
-
-    const rawData = await response.json();
-
-    return SearchRepositoriesResponseSchema.parse(rawData);
 };
+
 
 export const useSearchRepos = (query: string) => {
     return useInfiniteQuery({
