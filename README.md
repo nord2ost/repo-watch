@@ -1,113 +1,152 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# GitHub Explorer — React Native (Bare CLI)
 
-# Getting Started
+A cross-platform mobile application built with **Bare React Native** and **TypeScript (strict mode)** for searching and exploring GitHub repositories. Engineered with a strong focus on 60 FPS list rendering, clean modular architecture, runtime data validation, and offline-first caching.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+<img width="448" height="997" alt="android" src="https://github.com/user-attachments/assets/5ea02bfb-bb69-4528-a9c0-ba01c91d5b4e" />
 
-## Step 1: Start Metro
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+https://github.com/user-attachments/assets/3e48da33-96a9-4069-9195-6debfc8d4fa0
 
-To start the Metro dev server, run the following command from the root of your React Native project:
 
-```sh
-# Using npm
-npm start
+---
 
-# OR using Yarn
-yarn start
+## 📦 Demo
+
+* **Android Release APK:** [Download app-release.apk](https://github.com/nord2ost/repo-watch/releases/tag/1.0)
+
+---
+
+## 🚀 Setup & Running Instructions
+
+### Prerequisites
+* **Node.js:** >= 20.x
+* **Ruby & CocoaPods:** (for iOS dependencies)
+* **Xcode:** >= 16.x (iOS Simulator / Device)
+* **JDK 17 & Android Studio / SDK** (Android Emulator / Device)
+
+> **Note on iOS Setup:** The project uses classic **CocoaPods** (SPM deinitialized) to ensure 100% deterministic native linking for JSI/C++ modules (`react-native-mmkv`, `react-native-fast-image`).
+
+### Installation
+
+```bash
+# 1. Install JavaScript dependencies
+yarn install
+
+# 2. Install iOS native pods
+cd ios && pod install && cd ..
 ```
 
-## Step 2: Build and run your app
+### Running the App
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+```bash
+# Start Metro Bundler
+yarn start
 
-### Android
+# Run on iOS
+yarn ios
 
-```sh
-# Using npm
-npm run android
-
-# OR using Yarn
+# Run on Android
 yarn android
 ```
 
-### iOS
+### Quality Checks & Testing
 
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
+```bash
+# Run TypeScript strict type-checking
+npx tsc --noEmit
 
-```sh
-# Using npm
-npm run ios
+# Run Unit Tests (Jest)
+yarn test
 
-# OR using Yarn
-yarn ios
+# Build standalone Android Release APK
+cd android && ./gradlew assembleRelease && cd ..
+# Output: android/app/build/outputs/apk/release/app-release.apk
 ```
 
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+---
 
-```sh
-npx react-native spm update
+## 🏗 Architecture & Code Structure
+
+The project follows a **Feature-Sliced / Modular** structure to ensure strict separation of concerns and scalability:
+
+```text
+src/
+├── features/
+│   └── repoSearch/
+│       ├── api/          # TanStack Query infinite hook, Zod schemas, endpoint builders
+│       ├── components/   # Memoized feature UI (RepoCard, SearchHeader, RepoSkeleton)
+│       ├── screens/      # SearchScreen, RepoDetailsScreen
+│       └── store/        # Feature-specific Zustand store (recent search history)
+├── navigation/           # Strongly-typed Native Stack Navigator
+└── shared/
+    ├── components/       # Reusable dumb UI (ErrorState, EmptyState, FeatureFlagsModal)
+    ├── constants/        # Centralized localization-ready strings dictionary
+    ├── storage/          # MMKV v3 (Nitro Modules) instance & TanStack Query persister
+    ├── store/            # Global app state (theme mode, local feature flags)
+    ├── theme/            # Light/Dark color palettes, spacing/radii tokens, useAppTheme
+    └── utils/            # Pure formatting helpers & unit tests
 ```
 
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
+---
 
-```sh
-npx react-native spm add --deintegrate
-```
+## 🧠 Key Technical Decisions & Performance Optimizations
 
-#### Using CocoaPods instead
+* **Server vs. Client State Separation:**  
+  * **TanStack Query (`useInfiniteQuery`)** handles API fetching, request deduplication, pagination, and rate-limit error recovery (`403/429`).
+  * **Zustand** manages lightweight synchronous UI state (`themeMode`, `recentSearches`, `featureFlags`) with selector-based subscriptions to prevent unnecessary re-renders.
+* **Offline-First Persistence (`MMKV v3`):**  
+  * Replaced async `AsyncStorage` with synchronous JSI-based **`react-native-mmkv`** connected to `PersistQueryClientProvider`. Previously fetched queries and search history load instantaneously in Airplane Mode.
+* **60 FPS List & Image Optimization:**  
+  * **`@shopify/flash-list` (v2):** Used native view recycling (leveraging React Native's New Architecture without legacy manual item size estimation) instead of `FlatList`.
+  * **`react-native-fast-image`:** Native disk/memory image caching combined with dynamic GitHub avatar resizing (`&s=96` / `&s=160`) to minimize RAM footprint.
+  * **Render Isolation:** Cards (`RepoCard`) and headers (`SearchHeader`) are wrapped in `React.memo`. Dynamic styles use memoized `StyleSheet` factories (`createStyles(theme)`) with zero inline style objects in JSX.
+* **Network & Runtime Safety:**  
+  * **500ms Input Debounce:** Protects against hitting GitHub's unauthenticated search rate limit (10 req/min).
+  * **8s Request Timeout (`AbortController`):** Gracefully handles 100% packet loss ("blackhole" networks) instead of hanging indefinitely on loading skeletons.
+  * **Zod Validation:** Runtime schema parsing ensures nullable API fields (`description`, `language`, `license`) never cause runtime crashes.
+* **DX & Bonus Features:**  
+  * **System Theme Support (`Auto / Light / Dark`):** Respects device color scheme via `useColorScheme()` with manual MMKV overrides.
+  * **Local Feature Flags Dev Menu (`🚩 Flags`):** Built-in runtime toggles (`enableInfiniteScroll`, `showRepoTopics`, `useCompactCardLayout`) demonstrating readiness for A/B experimentation.
+  * **Native Polish:** Custom adaptive launcher icons and native Launch/Splash screens configured directly in Xcode and Android Studio.
 
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
+---
 
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
+## 📊 Performance Metrics & Profiling
 
-To switch an existing app from Swift Package Manager to CocoaPods, run:
+Measurements were conducted using **Hermes** (`JSC: 0.00 MB`) across iOS and Android:
 
-```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
-```
+| Metric | Result | Notes |
+| :--- | :--- | :--- |
+| **UI & JS Frame Rate** | **60 FPS** (56–60 FPS under screen recording) | Smooth scrolling across 100+ items via FlashList v2 |
+| **Memory Footprint (Xcode)** | **~56.3 MB** | Physical memory footprint with loaded feed & cached avatars |
+| **RSS Memory (Perf Monitor)** | **~189 MB** | Includes shared iOS Simulator system frameworks |
+| **Android Live Telemetry** | **~230–245 MB** (0% idle CPU) | Flat memory plateau across 40s scroll session with active GC |
+| **Initial Mount Commit** | **~30.3 ms** (`0.2 ms` layout) | Followed by sub-millisecond updates on input/scroll |
 
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+### Profiling Evidence
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+* **Xcode Debug Navigator (Memory & CPU):**  
+ 
+<img width="672" height="730" alt="xcode_vitals" src="https://github.com/user-attachments/assets/53b666bf-788f-441f-a3fb-fd279016f405" />
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+* **React Native Perf Monitor (60 FPS UI / JS):**  
+  
+<img width="603" height="1311" alt="simulator_perfmonitor" src="https://github.com/user-attachments/assets/4c5a484b-7470-420d-aaef-1a6bab13cd49" />
 
-## Step 3: Modify your app
+* **React DevTools Profiler (Flamegraph):**  
 
-Now that you have successfully run the app, let's make changes!
+<img width="512" height="408" alt="xcode_profiler" src="https://github.com/user-attachments/assets/fc78a3e3-a3b8-465b-aa53-8966cde16d6d" />
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+* **Android Studio Live Telemetry (CPU & Memory):**  
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+<img width="1271" height="580" alt="android_telemetry" src="https://github.com/user-attachments/assets/2408df03-4031-4f3d-a361-c282a10761bb" />
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
 
-## Congratulations! :tada:
+---
 
-You've successfully run and modified your React Native App. :partying_face:
+## 🔮 What Would I Improve With More Time?
 
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+1. **Expanded Test Coverage:** Add component integration tests with `@testing-library/react-native` (mocking JSI modules) and automated E2E user flows using **Maestro**.
+2. **Production Observability:** Integrate **Sentry** (with automated Hermes source maps, dSYM, and R8 mapping uploads in CI) for crash-free tracking, plus **Segment / Mixpanel** for search funnel analytics.
+3. **CI/CD & Delivery:** Automate Android/iOS builds, signing, and staged rollouts using **Fastlane** and **GitHub Actions**, along with OTA updates for rapid JS hotfixes.
+4. **Full Localization (`i18next`):** Connect the existing centralized `Strings` dictionary to `i18next` and `react-native-localize` for multi-language support.
