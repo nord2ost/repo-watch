@@ -9,6 +9,8 @@ import { GithubEndpoints } from './endpoints';
 
 const PER_PAGE = 100;
 const REQUEST_TIMEOUT_MS = 8000;
+const NON_RETRYABLE_STATUSES = new Set([403, 422, 429, 502]);
+const BOOLEAN_OPERATORS_REGEX = /\b(AND|OR|NOT)\b/;
 
 export class GithubApiError extends Error {
     status: number;
@@ -18,9 +20,9 @@ export class GithubApiError extends Error {
     }
 }
 
-const yieldToMainThread = () =>
+const yieldMacrotask = () =>
     new Promise<void>((resolve) => {
-        requestAnimationFrame(() => resolve());
+        setTimeout(resolve, 0);
     });
 
 const fetchRepositories = async ({
@@ -63,7 +65,11 @@ const fetchRepositories = async ({
         }
 
         const rawData = await response.json();
-        await yieldToMainThread();
+
+        await yieldMacrotask();
+        if (externalSignal?.aborted) {
+            throw new DOMException('Aborted', 'AbortError');
+        }
 
         return SearchRepositoriesResponseSchema.parse(rawData);
     } catch (error) {
@@ -84,28 +90,32 @@ const fetchRepositories = async ({
 };
 
 export const useSearchRepos = (query: string) => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const trimmedQuery = query.trim();
+    const cacheKeyQuery = BOOLEAN_OPERATORS_REGEX.test(trimmedQuery)
+        ? trimmedQuery
+        : trimmedQuery.toLowerCase();
 
     return useInfiniteQuery({
-        queryKey: ['repositories', normalizedQuery],
+        queryKey: ['repositories', cacheKeyQuery],
         queryFn: ({ pageParam, signal }) =>
             fetchRepositories({
-                query: normalizedQuery,
+                query: trimmedQuery,
                 pageParam,
                 externalSignal: signal,
             }),
         initialPageParam: 1,
         getNextPageParam: (lastPage, allPages) => {
-            const loadedCount = allPages.reduce((acc, page) => acc + page.items.length, 0);
-            if (loadedCount < lastPage.total_count && loadedCount < 1000) {
-                return allPages.length + 1;
+            if (lastPage.items.length === 0) {
+                return undefined;
             }
-            return undefined;
+            const requestedCount = allPages.length * PER_PAGE;
+            const maxAvailable = Math.min(lastPage.total_count, 1000);
+            return requestedCount < maxAvailable ? allPages.length + 1 : undefined;
         },
-        enabled: normalizedQuery.length > 0,
+        enabled: trimmedQuery.length > 0,
         staleTime: 1000 * 60 * 5,
         retry: (failureCount, error) => {
-            if (error instanceof GithubApiError && (error.status === 403 || error.status === 429)) {
+            if (error instanceof GithubApiError && NON_RETRYABLE_STATUSES.has(error.status)) {
                 return false;
             }
             return failureCount < 2;
