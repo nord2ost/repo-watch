@@ -2,7 +2,9 @@ import { StyleSheet } from 'react-native';
 import { AppTheme } from 'src/shared/theme/colors';
 import { Spacing, Radii } from 'src/shared/theme/tokens';
 
-export const createRepoCardStyles = (theme: AppTheme) =>
+const stylesCache = new WeakMap<AppTheme, ReturnType<typeof buildStyles>>();
+
+const buildStyles = (theme: AppTheme) =>
     StyleSheet.create({
         card: {
             marginHorizontal: Spacing.lg,
@@ -75,3 +77,12 @@ export const createRepoCardStyles = (theme: AppTheme) =>
             color: theme.textSecondary,
         },
     });
+
+export const getRepoCardStyles = (theme: AppTheme) => {
+    let cached = stylesCache.get(theme);
+    if (!cached) {
+        cached = buildStyles(theme);
+        stylesCache.set(theme, cached);
+    }
+    return cached;
+};

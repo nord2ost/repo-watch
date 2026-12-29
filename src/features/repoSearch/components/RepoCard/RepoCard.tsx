@@ -1,11 +1,11 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import FastImage from 'react-native-fast-image';
 import { Repository } from 'src/features/repoSearch/api/github.schema';
 import { AppTheme } from 'src/shared/theme/colors';
-import { createRepoCardStyles } from './RepoCard.styles';
+import { getRepoCardStyles } from './RepoCard.styles';
 
-type RepoCardStyles = ReturnType<typeof createRepoCardStyles>;
+type RepoCardStyles = ReturnType<typeof getRepoCardStyles>;
 
 interface RepoCardProps {
     repo: Repository;
@@ -17,7 +17,7 @@ interface RepoCardProps {
 
 export const RepoCard = memo<RepoCardProps>(
     ({ repo, theme, styles: externalStyles, isCompact, onPress }) => {
-        const fallbackStyles = useMemo(() => createRepoCardStyles(theme), [theme]);
+        const fallbackStyles = getRepoCardStyles(theme);
         const styles = externalStyles ?? fallbackStyles;
 
         const handlePress = () => onPress(repo);

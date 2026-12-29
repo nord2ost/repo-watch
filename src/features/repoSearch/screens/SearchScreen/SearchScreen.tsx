@@ -10,7 +10,6 @@ import { useAppStore } from 'src/shared/store/useAppStore';
 import { useSearchStore } from 'src/features/repoSearch/store/useSearchStore';
 import { useAppTheme } from 'src/shared/theme/useAppTheme';
 import { RepoCard } from 'src/features/repoSearch/components/RepoCard';
-import { createRepoCardStyles } from 'src/features/repoSearch/components/Repocard/RepoCard.styles';
 import { RepoSkeletonList } from 'src/features/repoSearch/components/RepoSkeleton';
 import { SearchHeader } from 'src/features/repoSearch/components/SearchHeader';
 import { ErrorState } from 'src/shared/components/ErrorState';
@@ -24,7 +23,6 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Search'>;
 export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     const { theme } = useAppTheme();
     const styles = useMemo(() => createSearchScreenStyles(theme), [theme]);
-    const cardStyles = useMemo(() => createRepoCardStyles(theme), [theme]);
 
     const featureFlags = useAppStore((s) => s.featureFlags);
     const addRecentSearch = useSearchStore((s) => s.addRecentSearch);
@@ -118,12 +116,11 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
             <RepoCard
                 repo={item}
                 theme={theme}
-                styles={cardStyles}
                 isCompact={featureFlags.useCompactCardLayout}
                 onPress={handleSelectRepo}
             />
         ),
-        [theme, cardStyles, featureFlags.useCompactCardLayout, handleSelectRepo]
+        [theme, featureFlags.useCompactCardLayout, handleSelectRepo]
     );
 
     const keyExtractor = useCallback((item: Repository) => item.id.toString(), []);
