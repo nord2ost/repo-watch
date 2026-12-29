@@ -18,7 +18,6 @@ export class GithubApiError extends Error {
     }
 }
 
-// Віддає керування UI-потоку на один кадр, щоб не фрізити анімацію скролу під час парсингу
 const yieldToMainThread = () =>
     new Promise<void>((resolve) => {
         requestAnimationFrame(() => resolve());
