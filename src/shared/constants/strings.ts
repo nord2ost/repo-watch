@@ -60,4 +60,5 @@ export const Strings = {
         fetchFailed: (status: number) => `Failed to fetch repositories (Status: ${status})`,
         timeout: "Request timed out. Please check your connection."
     },
+    common: { retry: 'Retry' }
 } as const;
