@@ -7,7 +7,8 @@ import {
 import { Strings } from 'src/shared/constants/strings';
 import { GithubEndpoints } from './endpoints';
 
-const PER_PAGE = 30;
+// 100 items per page stresses FlashList + DTO mapping performance
+const PER_PAGE = 100;
 const REQUEST_TIMEOUT_MS = 8000;
 const NON_RETRYABLE_STATUSES = new Set([0, 403, 422, 429]);
 const BOOLEAN_OPERATORS_REGEX = /\b(AND|OR|NOT)\b/;
