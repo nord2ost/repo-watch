@@ -33,9 +33,9 @@ export const RepositorySchema = z
         full_name: z.string(),
         description: z.string().nullable().catch(null),
         html_url: z.string().catch(''),
-        stargazers_count: z.number().default(0),
-        forks_count: z.number().default(0),
-        open_issues_count: z.number().default(0),
+        stargazers_count: z.number().nullable().catch(0).transform((v) => v ?? 0),
+        forks_count: z.number().nullable().catch(0).transform((v) => v ?? 0),
+        open_issues_count: z.number().nullable().catch(0).transform((v) => v ?? 0),
         language: z.string().nullable().catch(null),
         updated_at: z.string().catch(''),
         topics: z
@@ -57,8 +57,19 @@ export const RepositorySchema = z
 
 export const SearchRepositoriesResponseSchema = z.object({
     total_count: z.number(),
-    incomplete_results: z.boolean(),
-    items: z.array(RepositorySchema),
+    incomplete_results: z.boolean().default(false),
+    items: z.array(z.unknown()).transform((items) =>
+        items.flatMap((item) => {
+            const parsed = RepositorySchema.safeParse(item);
+            if (!parsed.success) {
+                if (__DEV__) {
+                    console.warn('[GithubSchema] Dropped malformed repository item:', parsed.error.issues);
+                }
+                return [];
+            }
+            return [parsed.data];
+        })
+    ),
 });
 
 export type Repository = z.infer<typeof RepositorySchema>;
