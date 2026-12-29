@@ -1,32 +1,59 @@
 import { z } from 'zod';
+import {
+    formatCompactNumber,
+    formatUpdatedDate,
+    getOptimizedAvatarUrl,
+} from 'src/shared/utils/formatters';
 
 const RepoOwnerSchema = z.object({
     login: z.string(),
-    avatar_url: z.url(),
-    html_url: z.url(),
+    avatar_url: z
+        .string()
+        .nullable()
+        .catch('')
+        .transform((val) => val ?? ''),
+    html_url: z
+        .string()
+        .nullable()
+        .catch('')
+        .transform((val) => val ?? ''),
 });
 
 const RepoLicenseSchema = z
     .object({
         name: z.string(),
     })
-    .nullable();
+    .nullable()
+    .catch(null);
 
-export const RepositorySchema = z.object({
-    id: z.number(),
-    name: z.string(),
-    full_name: z.string(),
-    description: z.string().nullable(),
-    html_url: z.url(),
-    stargazers_count: z.number(),
-    forks_count: z.number(),
-    open_issues_count: z.number(),
-    language: z.string().nullable(),
-    updated_at: z.string(),
-    topics: z.array(z.string()).default([]),
-    owner: RepoOwnerSchema,
-    license: RepoLicenseSchema,
-});
+export const RepositorySchema = z
+    .object({
+        id: z.number(),
+        name: z.string(),
+        full_name: z.string(),
+        description: z.string().nullable().catch(null),
+        html_url: z.string().catch(''),
+        stargazers_count: z.number().default(0),
+        forks_count: z.number().default(0),
+        open_issues_count: z.number().default(0),
+        language: z.string().nullable().catch(null),
+        updated_at: z.string().catch(''),
+        topics: z
+            .array(z.string())
+            .nullable()
+            .catch([])
+            .transform((val) => val ?? []),
+        owner: RepoOwnerSchema,
+        license: RepoLicenseSchema,
+    })
+    .transform((raw) => ({
+        ...raw,
+        formattedStars: formatCompactNumber(raw.stargazers_count),
+        formattedForks: formatCompactNumber(raw.forks_count),
+        formattedIssues: formatCompactNumber(raw.open_issues_count),
+        formattedUpdatedAt: formatUpdatedDate(raw.updated_at),
+        optimizedAvatarUrl: getOptimizedAvatarUrl(raw.owner.avatar_url, 96),
+    }));
 
 export const SearchRepositoriesResponseSchema = z.object({
     total_count: z.number(),
