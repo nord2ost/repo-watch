@@ -9,7 +9,7 @@ import { Repository } from 'src/features/repoSearch/api/github.schema';
 import { useAppStore } from 'src/shared/store/useAppStore';
 import { useSearchStore } from 'src/features/repoSearch/store/useSearchStore';
 import { useAppTheme } from 'src/shared/theme/useAppTheme';
-import { RepoCard } from 'src/features/repoSearch/components/RepoCard';
+import { RepoCard } from 'src/features/repoSearch/components/Repocard/RepoCard';
 import { RepoSkeletonList } from 'src/features/repoSearch/components/RepoSkeleton';
 import { SearchHeader } from 'src/features/repoSearch/components/SearchHeader';
 import { ErrorState } from 'src/shared/components/ErrorState';
@@ -30,11 +30,11 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     const [inputValue, setInputValue] = useState('react-native');
     const [debouncedQuery, setDebouncedQuery] = useState('react-native');
     const [isDevMenuOpen, setIsDevMenuOpen] = useState(false);
-    const skipNextDebounceRef = useRef(false);
+    const isInitialMountRef = useRef(true);
 
     useEffect(() => {
-        if (skipNextDebounceRef.current) {
-            skipNextDebounceRef.current = false;
+        if (isInitialMountRef.current) {
+            isInitialMountRef.current = false;
             return;
         }
 
@@ -84,7 +84,6 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     const handleSelectChip = useCallback(
         (term: string) => {
             const trimmed = term.trim();
-            skipNextDebounceRef.current = true;
             setInputValue(trimmed);
             setDebouncedQuery(trimmed);
             if (trimmed.length > 2) {
@@ -126,7 +125,10 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
     const keyExtractor = useCallback((item: Repository) => item.id.toString(), []);
 
     const getItemType = useCallback(
-        () => (featureFlags.useCompactCardLayout ? 'compact' : 'regular'),
+        (item: Repository) => {
+            if (featureFlags.useCompactCardLayout) return 'compact';
+            return item.description ? 'with-description' : 'no-description';
+        },
         [featureFlags.useCompactCardLayout]
     );
 
@@ -146,7 +148,9 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
                         {error instanceof Error ? error.message : Strings.search.errorFallback}
                     </Text>
                     <Pressable onPress={() => fetchNextPage()}>
-                        <Text style={{ color: theme.accent, fontWeight: '600' }}>Retry</Text>
+                        <Text style={{ color: theme.accent, fontWeight: '600' }}>
+                            {Strings.common?.retry ?? 'Retry'}
+                        </Text>
                     </Pressable>
                 </View>
             );
@@ -185,6 +189,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
 
         return (
             <FlashList
+                testID="search-flash-list"
                 data={repositories}
                 renderItem={renderItem}
                 keyExtractor={keyExtractor}
