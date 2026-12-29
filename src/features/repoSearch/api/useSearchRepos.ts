@@ -7,9 +7,9 @@ import {
 import { Strings } from 'src/shared/constants/strings';
 import { GithubEndpoints } from './endpoints';
 
-const PER_PAGE = 100;
+const PER_PAGE = 30;
 const REQUEST_TIMEOUT_MS = 8000;
-const NON_RETRYABLE_STATUSES = new Set([403, 422, 429, 502]);
+const NON_RETRYABLE_STATUSES = new Set([0, 403, 422, 429]);
 const BOOLEAN_OPERATORS_REGEX = /\b(AND|OR|NOT)\b/;
 
 export class GithubApiError extends Error {
@@ -68,7 +68,9 @@ const fetchRepositories = async ({
 
         await yieldMacrotask();
         if (externalSignal?.aborted) {
-            throw new DOMException('Aborted', 'AbortError');
+            const abortError = new Error('Aborted');
+            abortError.name = 'AbortError';
+            throw abortError;
         }
 
         return SearchRepositoriesResponseSchema.parse(rawData);
@@ -80,7 +82,7 @@ const fetchRepositories = async ({
             throw new GithubApiError(Strings.apiErrors.timeout, 408);
         }
         if (error instanceof z.ZodError) {
-            throw new GithubApiError('Invalid response format from GitHub API', 502);
+            throw new GithubApiError('Invalid response format from GitHub API', 0);
         }
         throw error;
     } finally {

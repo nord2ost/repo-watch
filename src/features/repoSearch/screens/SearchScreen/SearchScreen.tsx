@@ -9,7 +9,7 @@ import { Repository } from 'src/features/repoSearch/api/github.schema';
 import { useAppStore } from 'src/shared/store/useAppStore';
 import { useSearchStore } from 'src/features/repoSearch/store/useSearchStore';
 import { useAppTheme } from 'src/shared/theme/useAppTheme';
-import { RepoCard } from 'src/features/repoSearch/components/Repocard/RepoCard';
+import { RepoCard } from 'src/features/repoSearch/components/RepoCard/RepoCard';
 import { RepoSkeletonList } from 'src/features/repoSearch/components/RepoSkeleton';
 import { SearchHeader } from 'src/features/repoSearch/components/SearchHeader';
 import { ErrorState } from 'src/shared/components/ErrorState';
@@ -149,7 +149,7 @@ export const SearchScreen: React.FC<Props> = ({ navigation }) => {
                     </Text>
                     <Pressable onPress={() => fetchNextPage()}>
                         <Text style={{ color: theme.accent, fontWeight: '600' }}>
-                            {Strings.common?.retry ?? 'Retry'}
+                            {Strings.common.retry}
                         </Text>
                     </Pressable>
                 </View>

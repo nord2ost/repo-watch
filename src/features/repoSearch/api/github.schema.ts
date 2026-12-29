@@ -58,8 +58,8 @@ export const RepositorySchema = z
 export const SearchRepositoriesResponseSchema = z.object({
     total_count: z.number(),
     incomplete_results: z.boolean().default(false),
-    items: z.array(z.unknown()).transform((items) =>
-        items.flatMap((item) => {
+    items: z.array(z.unknown()).transform((items, ctx) => {
+        const valid = items.flatMap((item) => {
             const parsed = RepositorySchema.safeParse(item);
             if (!parsed.success) {
                 if (__DEV__) {
@@ -68,8 +68,17 @@ export const SearchRepositoriesResponseSchema = z.object({
                 return [];
             }
             return [parsed.data];
-        })
-    ),
+        });
+
+        if (items.length > 0 && valid.length === 0) {
+            ctx.addIssue({
+                code: 'custom',
+                message: 'All repository items are malformed',
+            });
+        }
+
+        return valid;
+    }),
 });
 
 export type Repository = z.infer<typeof RepositorySchema>;
