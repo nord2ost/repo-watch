@@ -89,25 +89,29 @@ src/
 
 ---
 
+
 ## 🧠 Key Technical Decisions & Performance Optimizations
 
 * **Server vs. Client State Separation:**  
-  * **TanStack Query (`useInfiniteQuery`)** handles API fetching, request deduplication, pagination, and rate-limit error recovery (`403/429`).
+  * **TanStack Query (`useInfiniteQuery`)** handles API fetching (`per_page=100`), request cancellation (`AbortSignal`), pagination, and rate-limit error recovery (`403/429`).
   * **Zustand** manages lightweight synchronous UI state (`themeMode`, `recentSearches`, `featureFlags`) with selector-based subscriptions to prevent unnecessary re-renders.
-* **Offline-First Persistence (`MMKV v3`):**  
+* **Offline-First Persistence (`MMKV`):**  
   * Replaced async `AsyncStorage` with synchronous JSI-based **`react-native-mmkv`** connected to `PersistQueryClientProvider`. Previously fetched queries and search history load instantaneously in Airplane Mode.
-* **60 FPS List & Image Optimization:**  
-  * **`@shopify/flash-list` (v2):** Used native view recycling (leveraging React Native's New Architecture without legacy manual item size estimation) instead of `FlatList`.
-  * **`react-native-fast-image`:** Native disk/memory image caching combined with dynamic GitHub avatar resizing (`&s=96` / `&s=160`) to minimize RAM footprint.
-  * **Render Isolation:** Cards (`RepoCard`) and headers (`SearchHeader`) are wrapped in `React.memo`. Dynamic styles use memoized `StyleSheet` factories (`createStyles(theme)`) with zero inline style objects in JSX.
-* **Network & Runtime Safety:**  
-  * **500ms Input Debounce:** Protects against hitting GitHub's unauthenticated search rate limit (10 req/min).
-  * **8s Request Timeout (`AbortController`):** Gracefully handles 100% packet loss ("blackhole" networks) instead of hanging indefinitely on loading skeletons.
-  * **Zod Validation:** Runtime schema parsing ensures nullable API fields (`description`, `language`, `license`) never cause runtime crashes.
-* **DX & Bonus Features:**  
+* **60 FPS List & Main-Thread Optimization:**  
+  * **`@shopify/flash-list` (v2):** Leverages New Architecture synchronous view recycling with `getItemType` bucketing (`compact`, `with-description`, `no-description`) for optimal cell reuse.
+  * **Zero-Computation Render Path:** All data formatting (star/fork compact numbers, UTC-safe relative dates, and avatar URL resizing) runs **once** during Zod DTO mapping rather than inside list item renders.
+  * **Theme-Cached Styles & Memoization:** Cards (`RepoCard`) and headers (`SearchHeader`) are wrapped in `React.memo`. Item stylesheets are cached per theme instance via `WeakMap` to avoid repeated `StyleSheet.create` calls.
+  * **`react-native-fast-image`:** Native disk/memory image caching combined with dynamic GitHub avatar resizing (`&s=96` / `&s=160`) and graceful initial-letter fallbacks.
+* **Network & Edge-Case Resilience:**  
+  * **500ms Input Debounce & Operator Preservation:** Protects against GitHub's unauthenticated search rate limit (10 req/min) while preserving uppercase boolean operators (`AND`, `OR`, `NOT`).
+  * **Pagination Deduplication & Graceful Degradation:** Deduplicates repository IDs across pages via `Map` (handling live search index shifts) and preserves loaded items with an inline footer retry if subsequent pages fail.
+  * **Resilient Schema Parsing (Zod):** Item-level `safeParse` drops individual malformed entries without failing the entire page, while surfacing a clear error if the payload schema breaks completely.
+  * **8s Request Timeout (`AbortController`):** Gracefully handles packet loss and cancels stale in-flight requests on rapid input changes.
+* **Testing & DX:**  
+  * **Integration Test Suite:** Covered core user flows, pagination deduplication, and error recovery using Jest and React Native Testing Library.
   * **System Theme Support (`Auto / Light / Dark`):** Respects device color scheme via `useColorScheme()` with manual MMKV overrides.
   * **Local Feature Flags Dev Menu (`🚩 Flags`):** Built-in runtime toggles (`enableInfiniteScroll`, `showRepoTopics`, `useCompactCardLayout`) demonstrating readiness for A/B experimentation.
-  * **Native Polish:** Custom adaptive launcher icons and native Launch/Splash screens configured directly in Xcode and Android Studio.
+
 
 ---
 
